@@ -10,9 +10,9 @@ local BaseURL = "https://raw.githubusercontent.com/mizaeljonathan0-bit/JesusUI/m
 local Window = loadstring(game:HttpGet(BaseURL .. "Window.lua"))()
 local Button = loadstring(game:HttpGet(BaseURL .. "Button.lua"))()
 
-function JesusUI:CreateWindow(config)
+function JesusUI:CreateWindow(PlayerGUI)
     -- Passa o Button como segundo argumento para o Window
-    return Window.Create(config, Button)
+    return Window.Create(PlayerGUI, Button)
 end
 
 return JesusUI
