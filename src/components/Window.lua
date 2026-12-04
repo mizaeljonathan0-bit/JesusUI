@@ -1,9 +1,9 @@
-
 local Window = {}
 
-local Button = require(script.Parent.Button)
+-- Removemos a linha do require(script.Parent.Button)
 
-function Window.Create(config)
+-- Adicionamos o Button como segundo parâmetro
+function Window.Create(config, Button)
     config = config or {}
 
     local Players = game:GetService("Players")
@@ -65,6 +65,7 @@ function Window.Create(config)
     local self = {}
 
     function self:CreateButton(buttonConfig)
+        -- Usa o Button que foi passado lá do init.lua
         local newButton = Button.Create(buttonConfig)
         newButton.Parent = content
         return newButton
