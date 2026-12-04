@@ -30,9 +30,32 @@ function Window.Create(config)
     stroke.Thickness = 1.5
     stroke.Parent = flame
 
+    -- BARRA SUPERIOR
+    local titleBar = Instance.new("Frame")
+    titleBar.Name = "TitleBar"
+    titleBar.Size = UDim2.new(1, 0, 0, 45)
+    titleBar.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    titleBar.BorderSizePixel = 0
+    titleBar.Parent = flame
+
+    -- TÍTULO
+    local title = Instance.new("TextLabel")
+    title.Name = "Title"
+    title.Size = UDim2.new(1, -20, 1, 0)
+    title.Position = UDim2.new(0, 15, 0, 0)
+    title.BackgroundTransparency = 1
+    title.Text = config.Title or "JesusUI"
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.TextSize = 18
+    title.Font = Enum.Font.GothamBold
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = titleBar
+
     return {
         ScreenGui = screenGui,
-        Frame = flame
+        Frame = flame,
+        TitleBar = titleBar,
+        Title = title
     }
 end
 
