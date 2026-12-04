@@ -3,14 +3,16 @@ local JesusUI = {}
 JesusUI.Name = "JesusUI"
 JesusUI.Version = "1.0.0"
 
--- 1. Definimos o link base do seu GitHub
-local BaseURL = "https://raw.githubusercontent.com/mizaeljonathan0-bit/JesusUI/main/src/"
+-- URL base para facilitar se você adicionar mais componentes depois
+local BaseURL = "https://raw.githubusercontent.com/mizaeljonathan0-bit/JesusUI/main/src/components/"
 
--- 2. Baixamos o arquivo Window.lua e transformamos em código
-local Window = loadstring(game:HttpGet(BaseURL .. "components/Window.lua"))()
+-- Baixa o Window e o Button do GitHub
+local Window = loadstring(game:HttpGet(BaseURL .. "Window.lua"))()
+local Button = loadstring(game:HttpGet(BaseURL .. "Button.lua"))()
 
 function JesusUI:CreateWindow(config)
-    return Window.Create(config)
+    -- Passa o Button como segundo argumento para o Window
+    return Window.Create(config, Button)
 end
 
 return JesusUI
