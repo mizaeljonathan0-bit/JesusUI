@@ -1,68 +1,82 @@
 
+--[[
+    JesusUI
+    Main Library Module
+    Version: 1.0.0
+]]
+
+-- Serviços e módulos
+local ModulesFolder = script:WaitForChild("modules")
+local UtilsFolder = script:WaitForChild("utils")
+local ComponentsFolder = script:WaitForChild("components")
+local UIFolder = ComponentsFolder:WaitForChild("ui")
+
+local Creator = require(ModulesFolder:WaitForChild("Creator"))
+local LocalizationModule = require(ModulesFolder:WaitForChild("Localization"))
+local Services = require(UtilsFolder:WaitForChild("Services"))
+
+local NotificationModule = require(UIFolder:WaitForChild("Notification"))
+
+-- Serviços Roblox
+local Players = Services.Get("Players")
+local HttpService = Services.Get("HttpService")
+
+assert(Players, "JesusUI: Players service unavailable.")
+assert(HttpService, "JesusUI: HttpService unavailable.")
+
+local LocalPlayer = Players.LocalPlayer
+
+assert(LocalPlayer, "JesusUI must be loaded on the client.")
+
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Biblioteca principal
 local Library = {
+    Name = "JesusUI",
+    Version = "1.0.0",
+
     Window = nil,
+    WindowGui = nil,
+
     Theme = nil,
+    Themes = {},
 
-    Creator = require(script.Modules.Creator),
-    LocalizationModule = require(script.Modules.Localization),
-    NotificationModule = require(script.Components.Notification),
+    Creator = Creator,
+    Services = Services,
 
-    Themes = nil,
+    LocalizationModule = LocalizationModule,
+    LocalizationInstance = nil,
+
+    NotificationModule = NotificationModule,
+
+    ScreenGui = nil,
+
     Transparent = false,
-
     TransparencyValue = 0.15,
     UIScale = 1,
 
     ConfigManager = nil,
-    Version = "1.0.0",
-
-    Services = require(script.Utils.Services),
+    UIScaleObj = nil,
 
     OnThemeChangeFunction = nil,
-
-    UIScaleObj = nil,
-    ScreenGui = nil,
-
-    CreateWindow = nil,
 }
 
--- Serviços Roblox
-local Players = game:GetService("Players")
-local CoreGui = game:GetService("CoreGui")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local HttpService = game:GetService("HttpService")
+-- Inicializar Creator
+Creator.Init(Library)
 
-Library.Players = Players
-Library.RunService = RunService
-Library.UserInputService = UserInputService
-Library.HttpService = HttpService
-
--- Jogador local
-local LocalPlayer = Players.LocalPlayer
-
--- Gerador de identificadores
+-- Gerar identificadores
 function Library.GenerateGUID()
     return HttpService:GenerateGUID(false)
 end
 
--- Identificação da biblioteca
-Library.Name = "MyLibrary"
-
--- Inicialização do Creator
-local Creator = Library.Creator
-
-Creator.Init(Library)
-
--- Interface principal
-local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
-
+-- Criar interface principal
 local function CreateInterface()
     local ScreenGui = Instance.new("ScreenGui")
 
     ScreenGui.Name = Library.Name
     ScreenGui.ResetOnSpawn = false
     ScreenGui.IgnoreGuiInset = true
+    ScreenGui.DisplayOrder = 10
     ScreenGui.Parent = PlayerGui
 
     Library.ScreenGui = ScreenGui
@@ -72,92 +86,129 @@ end
 
 CreateInterface()
 
--- Alterar fonte
+-- Inicializar notificações
+NotificationModule.Init(Library)
+
+-- Sistema de fontes
 function Library:SetFont(Font)
     Creator.UpdateFont(Font)
 end
 
 -- Sistema de temas
 function Library:AddTheme(Theme)
-    Library.Themes[Theme.Name] = Theme
+    if type(Theme) ~= "table" or not Theme.Name then
+        warn("JesusUI: Invalid theme.")
+        return false
+    end
+
+    self.Themes[Theme.Name] = Theme
 
     return Theme
 end
 
 function Library:SetTheme(Name)
-    local Theme = Library.Themes[Name]
+    local Theme = self.Themes[Name]
 
     if not Theme then
-        return nil
+        warn("JesusUI: Theme not found: " .. tostring(Name))
+        return false
     end
 
-    Library.Theme = Theme
+    self.Theme = Theme
 
     Creator.SetTheme(Theme)
 
-    if Library.OnThemeChangeFunction then
-        Library.OnThemeChangeFunction(Name)
+    if self.OnThemeChangeFunction then
+        self.OnThemeChangeFunction(Name)
     end
 
-    return Theme
+    return true
 end
 
 function Library:GetThemes()
-    return Library.Themes
+    return self.Themes
 end
 
 function Library:GetCurrentTheme()
-    return Library.Theme and Library.Theme.Name
+    return self.Theme and self.Theme.Name
 end
 
 function Library:OnThemeChange(Callback)
-    Library.OnThemeChangeFunction = Callback
+    if type(Callback) ~= "function" then
+        return false
+    end
+
+    self.OnThemeChangeFunction = Callback
+
+    return true
 end
 
 -- Sistema de notificações
 function Library:Notify(Config)
-    return Library.NotificationModule.New(Config)
+    return NotificationModule.New(Config)
 end
 
--- Sistema de idioma
+-- Sistema de idiomas
 function Library:Localization(Config)
-    return Library.LocalizationModule:New(Config, Creator)
+    self.LocalizationInstance = LocalizationModule.new(Config)
+
+    return self.LocalizationInstance
 end
 
 function Library:SetLanguage(Language)
-    return Creator.SetLanguage(Language)
+    if not self.LocalizationInstance then
+        self:Localization()
+    end
+
+    return self.LocalizationInstance:SetLanguage(Language)
+end
+
+function Library:GetText(Key)
+    if not self.LocalizationInstance then
+        self:Localization()
+    end
+
+    return self.LocalizationInstance:Get(Key)
 end
 
 -- Sistema de transparência
 function Library:GetTransparency()
-    return Library.Transparent
+    return self.Transparent
+end
+
+function Library:SetTransparency(Enabled, Value)
+    self.Transparent = Enabled == true
+
+    if Value ~= nil then
+        self.TransparencyValue = math.clamp(Value, 0, 1)
+    end
+
+    return self.Transparent
 end
 
 -- Sistema de janelas
 function Library:CreateWindow(Config)
-    if Library.Window then
-        warn("Only one window can be created.")
+    if self.Window then
+        warn("JesusUI: Only one window can be created.")
         return nil
     end
 
-    local WindowModule = require(script.Components.Window)
+    local WindowModule = require(
+        UIFolder:WaitForChild("Window")
+    )
 
-    Config = Config or {}
-    Config.Library = Library
-    Config.Parent = Library.ScreenGui
+    local WindowGui, WindowFrame = WindowModule.Create(PlayerGui)
 
-    local Window = WindowModule.new(Config)
+    if not WindowGui or not WindowFrame then
+        warn("JesusUI: Failed to create window.")
+        return nil
+    end
 
-    Library.Window = Window
+    self.WindowGui = WindowGui
+    self.Window = WindowFrame
 
-    return Window
+    return WindowFrame
 end
 
--- Inicialização dos temas
-Library.Themes = require(script.Themes)(Library, Creator)
-
--- Tema padrão
-Library:SetTheme("Dark")
-
--- Retornar biblioteca
+-- Finalizar
 return Library
