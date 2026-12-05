@@ -5,17 +5,19 @@
     Version: 1.0.0
 ]]
 
--- Serviços e módulos
+-- Pastas
 local ModulesFolder = script:WaitForChild("modules")
 local UtilsFolder = script:WaitForChild("utils")
 local ComponentsFolder = script:WaitForChild("components")
 local UIFolder = ComponentsFolder:WaitForChild("ui")
 
+-- Módulos
 local Creator = require(ModulesFolder:WaitForChild("Creator"))
 local LocalizationModule = require(ModulesFolder:WaitForChild("Localization"))
 local Services = require(UtilsFolder:WaitForChild("Services"))
 
 local NotificationModule = require(UIFolder:WaitForChild("Notification"))
+local WindowModule = require(UIFolder:WaitForChild("Window"))
 
 -- Serviços Roblox
 local Players = Services.Get("Players")
@@ -36,7 +38,6 @@ local Library = {
     Version = "1.0.0",
 
     Window = nil,
-    WindowGui = nil,
 
     Theme = nil,
     Themes = {},
@@ -89,12 +90,12 @@ CreateInterface()
 -- Inicializar notificações
 NotificationModule.Init(Library)
 
--- Sistema de fontes
+-- Fontes
 function Library:SetFont(Font)
     Creator.UpdateFont(Font)
 end
 
--- Sistema de temas
+-- Temas
 function Library:AddTheme(Theme)
     if type(Theme) ~= "table" or not Theme.Name then
         warn("JesusUI: Invalid theme.")
@@ -115,7 +116,6 @@ function Library:SetTheme(Name)
     end
 
     self.Theme = Theme
-
     Creator.SetTheme(Theme)
 
     if self.OnThemeChangeFunction then
@@ -139,19 +139,17 @@ function Library:OnThemeChange(Callback)
     end
 
     self.OnThemeChangeFunction = Callback
-
     return true
 end
 
--- Sistema de notificações
+-- Notificações
 function Library:Notify(Config)
     return NotificationModule.New(Config)
 end
 
--- Sistema de idiomas
+-- Idiomas
 function Library:Localization(Config)
     self.LocalizationInstance = LocalizationModule.new(Config)
-
     return self.LocalizationInstance
 end
 
@@ -171,7 +169,7 @@ function Library:GetText(Key)
     return self.LocalizationInstance:Get(Key)
 end
 
--- Sistema de transparência
+-- Transparência
 function Library:GetTransparency()
     return self.Transparent
 end
@@ -186,29 +184,37 @@ function Library:SetTransparency(Enabled, Value)
     return self.Transparent
 end
 
--- Sistema de janelas
+-- Criar janela
 function Library:CreateWindow(Config)
     if self.Window then
         warn("JesusUI: Only one window can be created.")
         return nil
     end
 
-    local WindowModule = require(
-        UIFolder:WaitForChild("Window")
+    Config = Config or {}
+
+    local WindowObject = WindowModule.Create(
+        self.ScreenGui,
+        Config
     )
 
-    local WindowGui, WindowFrame = WindowModule.Create(PlayerGui)
-
-    if not WindowGui or not WindowFrame then
+    if not WindowObject then
         warn("JesusUI: Failed to create window.")
         return nil
     end
 
-    self.WindowGui = WindowGui
-    self.Window = WindowFrame
+    self.Window = WindowObject
 
-    return WindowFrame
+    return WindowObject
 end
 
--- Finalizar
+-- Destruir biblioteca
+function Library:Destroy()
+    if self.ScreenGui then
+        self.ScreenGui:Destroy()
+        self.ScreenGui = nil
+        self.Window = nil
+    end
+end
+
 return Library
