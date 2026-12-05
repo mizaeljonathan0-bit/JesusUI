@@ -1,43 +1,111 @@
+
 local Window = {}
 
-function Window.Create(PlayerGUI)
-  local screenGui = Instance.new("ScreenGui")
-  screenGui.Name = "JesusUI"
-  screenGui.ResetOnSpawn = false
-  screenGui.Parent = PlayerGUI
+local function CreateObject(ClassName, Properties, Parent)
+    local Object = Instance.new(ClassName)
 
-local flame = Instance.new("Frame")
- flame.Name = "JesusWindow"
- flame.Size = UDim2.new(0.449, 0, 0.527, 0)
- flame.Position = UDim2.new(0.264, 0, 0.189, 0)
- flame.BackgroundColor3 = Color3.fromRGB(23, 25, 35)
- flame.BorderSizePixel = 0
- flame.Parent = screenGui
+    for Property, Value in pairs(Properties or {}) do
+        Object[Property] = Value
+    end
 
-local Border1 = Instance.new("UIStroke")
-Border1.Name = "Border01"
-Border1.Color = Color3.fromRGB(255, 211, 0)
-Border1.Thickness = 2
-Border1.Transparency = 0
-Border1.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-Border1.LineJoinMode = Enum.LineJoinMode.Round
-Border1.Parent = flame
+    Object.Parent = Parent
 
-local Border2 = Instance.new("UIStroke")
-Border2.Name = "BrilhoDourado"
-Border2.Color = Color3.fromRGB(255, 211, 80)
-Border2.Thickness = 6
-Border2.Transparency = 0.65
-Border2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-Border2.LineJoinMode = Enum.LineJoinMode.Round
-Border2.Parent = flame
+    return Object
+end
 
-local Corntorno = Instance.new("UICorner")
-Corntorno.Name = "Corntorno1"
-Corntorno.CornerRadius = UDim.new(0, 12)
-Corntorno.Parent = flame
+function Window.Create(ScreenGui, Config)
+    Config = Config or {}
 
-return screenGui, flame 
+    assert(ScreenGui, "JesusUI: ScreenGui is required.")
+
+    -- Janela principal
+    local Main = CreateObject("Frame", {
+        Name = "JesusWindow",
+        Size = Config.Size or UDim2.fromScale(0.45, 0.53),
+        Position = Config.Position or UDim2.fromScale(0.275, 0.235),
+        BackgroundColor3 = Config.BackgroundColor3
+            or Color3.fromRGB(23, 25, 35),
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+    }, ScreenGui)
+
+    -- Cantos arredondados
+    CreateObject("UICorner", {
+        CornerRadius = UDim.new(0, 12),
+    }, Main)
+
+    -- Borda dourada
+    CreateObject("UIStroke", {
+        Name = "GoldBorder",
+        Color = Config.BorderColor3
+            or Color3.fromRGB(255, 211, 0),
+        Thickness = 2,
+        Transparency = 0,
+    }, Main)
+
+    -- Brilho externo
+    CreateObject("UIStroke", {
+        Name = "GoldGlow",
+        Color = Color3.fromRGB(255, 211, 80),
+        Thickness = 6,
+        Transparency = 0.75,
+    }, Main)
+
+    -- Barra superior
+    local TopBar = CreateObject("Frame", {
+        Name = "TopBar",
+        Size = UDim2.new(1, 0, 0, 42),
+        BackgroundColor3 = Color3.fromRGB(30, 32, 44),
+        BorderSizePixel = 0,
+    }, Main)
+
+    CreateObject("UICorner", {
+        CornerRadius = UDim.new(0, 12),
+    }, TopBar)
+
+    -- Título
+    local Title = CreateObject("TextLabel", {
+        Name = "Title",
+        Position = UDim2.fromOffset(14, 0),
+        Size = UDim2.new(1, -28, 1, 0),
+        BackgroundTransparency = 1,
+        Text = Config.Title or "JesusUI",
+        TextColor3 = Color3.fromRGB(255, 211, 80),
+        TextSize = 17,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, TopBar)
+
+    -- Área de conteúdo
+    local Content = CreateObject("Frame", {
+        Name = "Content",
+        Position = UDim2.fromOffset(0, 42),
+        Size = UDim2.new(1, 0, 1, -42),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+    }, Main)
+
+    -- Referências da janela
+    local WindowObject = {
+        Frame = Main,
+        TopBar = TopBar,
+        Title = Title,
+        Content = Content,
+    }
+
+    function WindowObject:SetTitle(NewTitle)
+        Title.Text = tostring(NewTitle)
+    end
+
+    function WindowObject:SetVisible(Visible)
+        Main.Visible = Visible == true
+    end
+
+    function WindowObject:Destroy()
+        Main:Destroy()
+    end
+
+    return WindowObject
 end
 
 return Window
